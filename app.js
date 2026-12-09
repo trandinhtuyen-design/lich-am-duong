@@ -144,13 +144,14 @@
       '<div class="sep"></div>' +
       '<div class="lunar"><small>Âm lịch</small><div class="big">' + l.day + '</div><div class="sub">Tháng ' + lunarMonthName(l.month, l.leap) + ' (' + (len === 30 ? 'đủ' : 'thiếu') + ')</div><div class="sub2">Năm ' + L.canChiYear(l.year) + ' · ' + L.conGiap(l.year) + '</div></div>' +
       '</div>';
-    h += '<div class="kv">' +
+    // thông tin âm lịch: hiển thị sau phần "Trong ngày"
+    var lunarInfo = '<div class="lunar-info"><div class="hd"><h4>Thông tin âm lịch</h4></div><div class="kv">' +
       row('Ngày', L.canChiDay(l.jd) + ' · ' + (hd.tot ? 'Hoàng đạo' : 'Hắc đạo') + ' (' + hd.than + ')') +
       row('Tháng', L.canChiMonth(l.month, l.year)) +
       row('Năm', L.canChiYear(l.year)) +
       row('Giờ đầu ngày', L.canHourTy(l.jd)) +
-      row('Tiết khí', L.tietKhi(l.jd)) + '</div>';
-    h += '<div class="hd"><h4>Giờ hoàng đạo</h4><div class="chips">' + gio + '</div></div>';
+      row('Tiết khí', L.tietKhi(l.jd)) + '</div>' +
+      '<div class="hd"><h4>Giờ hoàng đạo</h4><div class="chips">' + gio + '</div></div></div>';
 
     // sự kiện trong ngày
     var items = '';
@@ -171,7 +172,7 @@
     } else {
       h += '<div class="btnrow"><button class="google-btn" data-act="signin">' + GLOGO + 'Liên kết Google Calendar & Tasks</button></div>';
     }
-    h += '</div>';
+    h += '</div>' + lunarInfo;
     $('detail').innerHTML = h;
 
     function row(k, v) { return '<div class="row"><span>' + k + '</span><span>' + esc(v) + '</span></div>'; }

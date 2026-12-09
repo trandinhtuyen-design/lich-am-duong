@@ -1,5 +1,5 @@
 /* Service worker: cho app chạy offline. Đổi VERSION mỗi khi cập nhật mã. */
-var VERSION = 'lich-am-duong-v1.0.1';
+var VERSION = 'lich-am-duong-v1.0.2';
 var ASSETS = ['./', 'index.html', 'app.js', 'lunar.js', 'holidays.js', 'google.js', 'config.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
