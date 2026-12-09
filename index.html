@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lịch Âm Dương</title>
+<meta name="description" content="Lịch Vạn Niên Việt Nam: dương lịch, âm lịch, can chi, giờ hoàng đạo, đồng bộ Google Calendar và Google Tasks.">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lịch Âm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #faf6f0; --surface: #ffffff; --surface-2: #f3ede4; --line: #e6ddd0;
+  --text: #2a2420; --muted: #7a6f66; --red: #b3261e; --red-soft: #fbe9e7;
+  --gold: #b7791f; --blue: #1d5fa8; --accent: var(--red); --today: #b3261e;
+  --shadow: 0 1px 2px rgba(60,40,20,.06), 0 4px 16px rgba(60,40,20,.06);
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171412; --surface: #221e1b; --surface-2: #2b2623; --line: #3a332e;
+    --text: #f0e9e2; --muted: #a89c91; --red: #ff8a7a; --red-soft: #3a2220;
+    --gold: #e0b35a; --blue: #7fb0f0; --today: #e5574a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #171412; --surface: #221e1b; --surface-2: #2b2623; --line: #3a332e;
+  --text: #f0e9e2; --muted: #a89c91; --red: #ff8a7a; --red-soft: #3a2220;
+  --gold: #e0b35a; --blue: #7fb0f0; --today: #e5574a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app { display: flex; flex-direction: column; min-height: 100%; }
+header.top {
+  position: sticky; top: 0; z-index: 5; background: var(--red); color: #fff;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; display: flex; align-items: center; gap: 8px;
+}
+:root[data-theme="dark"] header.top { background: #5a1712; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header.top { background: #5a1712; } }
+header.top h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 650; letter-spacing: .2px; }
+header.top .acct { font-size: 12px; opacity: .9; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iconbtn { background: transparent; border: 0; color: inherit; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; }
+.iconbtn:hover { background: rgba(255,255,255,.12); }
+.iconbtn svg { width: 22px; height: 22px; }
+main { flex: 1; padding: 12px 16px calc(84px + env(safe-area-inset-bottom)); max-width: 1180px; width: 100%; margin: 0 auto; }
+.view { display: none; }
+.view.active { display: block; }
+
+/* nav */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface);
+  border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom);
+}
+nav.tabs button {
+  flex: 1; background: none; border: 0; padding: 8px 2px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; color: var(--muted);
+}
+nav.tabs button svg { width: 22px; height: 22px; }
+nav.tabs button.active { color: var(--red); font-weight: 600; }
+
+/* calendar layout */
+.cal-layout { display: grid; gap: 14px; }
+@media (min-width: 860px) {
+  .cal-layout { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; }
+  .detail { position: sticky; top: 76px; }
+}
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.month-head { display: flex; align-items: center; gap: 6px; padding: 12px 12px 6px; }
+.month-head .title { flex: 1; min-width: 0; }
+.month-head .title b { font-size: 19px; display: block; }
+.month-head .title span { font-size: 12.5px; color: var(--muted); }
+.navbtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+.navbtn svg { width: 20px; height: 20px; }
+.pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 600; }
+.pill.primary { background: var(--red); color: #fff; border-color: transparent; }
+.weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.weekdays { padding: 4px 8px 2px; }
+.weekdays div { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.weekdays div.sun { color: var(--red); }
+.grid { padding: 2px 8px 10px; gap: 3px; touch-action: pan-y; }
+.cell {
+  position: relative; border: 0; background: transparent; border-radius: 10px; min-height: 58px; padding: 5px 2px 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+}
+@media (min-width: 600px) { .cell { min-height: 72px; } }
+.cell:hover { background: var(--surface-2); }
+.cell .sd { font-size: 18px; font-weight: 600; line-height: 1.1; }
+.cell .ld { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.cell .ld.m1 { color: var(--red); font-weight: 700; }
+.cell .ld.full { color: var(--gold); font-weight: 700; }
+.cell.other { opacity: .38; }
+.cell.sun .sd, .cell.hol .sd { color: var(--red); }
+.cell.today { background: var(--red-soft); }
+.cell.today .sd { color: var(--today); }
+.cell.sel { outline: 2px solid var(--red); outline-offset: -2px; }
+.cell .dots { position: absolute; bottom: 5px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+.cell .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
+.cell .dots i.h { background: var(--red); }
+.cell .dots i.p { background: var(--gold); }
+.cell .tk { position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: #3c9a5f; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 16px 12px; font-size: 11.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+/* detail */
+.detail .hero { display: grid; grid-template-columns: 1fr 1px 1fr; padding: 16px 12px 12px; text-align: center; }
+.detail .hero .sep { background: var(--line); }
+.detail .hero small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+.detail .hero .big { font-size: 56px; font-weight: 700; line-height: 1.05; color: var(--red); font-variant-numeric: tabular-nums; }
+.detail .hero .lunar .big { color: var(--gold); }
+.detail .hero .sub { font-size: 14px; font-weight: 600; }
+.detail .hero .sub2 { font-size: 12.5px; color: var(--muted); }
+.kv { padding: 4px 16px 10px; }
+.kv .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+.kv .row span:first-child { color: var(--muted); }
+.kv .row span:last-child { text-align: right; font-weight: 600; }
+.hd { padding: 0 16px 12px; }
+.hd h4, .sect h4 { margin: 8px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; background: var(--surface-2); border-radius: 8px; padding: 4px 8px; }
+.chip b { font-weight: 700; }
+.sect { padding: 0 16px 14px; }
+.sect + .sect { border-top: 1px solid var(--line); padding-top: 4px; }
+.item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item .bar { width: 4px; align-self: stretch; border-radius: 4px; background: var(--blue); flex: none; }
+.item .bar.h { background: var(--red); }
+.item .bar.p { background: var(--gold); }
+.item .body { flex: 1; min-width: 0; }
+.item .t { font-weight: 600; overflow-wrap: anywhere; }
+.item .m { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.item .x { background: none; border: 0; color: var(--muted); padding: 2px 6px; border-radius: 6px; font-size: 18px; line-height: 1; }
+.item .x:hover { background: var(--surface-2); color: var(--red); }
+.empty { color: var(--muted); font-size: 13.5px; padding: 6px 0; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* forms */
+.panel { padding: 16px; margin-bottom: 14px; }
+.panel h3 { margin: 0 0 10px; font-size: 16px; }
+.panel p { margin: 6px 0; color: var(--muted); font-size: 13.5px; }
+label.f { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
+input[type=text], input[type=date], input[type=time], input[type=number], select, textarea {
+  width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 10px 11px; min-height: 42px;
+}
+textarea { min-height: 70px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 10px; }
+@media (max-width: 420px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 > :first-child { grid-column: 1 / -1; } }
+.check { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--red); }
+.result { margin-top: 12px; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; }
+.result b { font-size: 17px; }
+.two-col { display: grid; gap: 14px; }
+@media (min-width: 860px) { .two-col { grid-template-columns: 1fr 1fr; align-items: start; } }
+.task { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.task input[type=checkbox] { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--red); flex: none; }
+.task.done .t { text-decoration: line-through; color: var(--muted); }
+.notice { background: var(--red-soft); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+.notice code { font-size: 12px; background: var(--surface); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.google-btn { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 9px 16px; font-weight: 600; }
+.google-btn svg { width: 18px; height: 18px; }
+
+/* dialog */
+dialog { border: 0; border-radius: 18px; padding: 0; width: min(460px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(20,10,5,.45); }
+dialog form { padding: 18px; }
+dialog h3 { margin: 0 0 4px; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #2a2420; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; max-width: calc(100vw - 32px); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.hidden { display: none !important; }
+
+@media (min-width: 860px) {
+  nav.tabs { position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); justify-content: center; padding: 0; }
+  nav.tabs button { flex: 0 0 auto; flex-direction: row; gap: 7px; font-size: 14px; padding: 12px 18px; border-bottom: 2px solid transparent; }
+  nav.tabs button.active { border-bottom-color: var(--red); }
+  nav.tabs button svg { width: 19px; height: 19px; }
+  main { padding-bottom: 32px; }
+  .toast { bottom: 32px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Lịch Âm Dương</h1>
+    <span class="acct" id="acct"></span>
+    <button class="iconbtn" id="btnSync" title="Đồng bộ Google" aria-label="Đồng bộ Google">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-view="cal" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/></svg>Lịch</button>
+    <button data-view="conv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>Đổi ngày</button>
+    <button data-view="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>Ngày giỗ</button>
+    <button data-view="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3 8-8"/><path d="M20 12v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h9"/></svg>Công việc</button>
+    <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Cài đặt</button>
+  </nav>
+
+  <main>
+    <!-- LỊCH -->
+    <section class="view active" id="view-cal">
+      <div class="cal-layout">
+        <div class="card">
+          <div class="month-head">
+            <button class="navbtn" id="prevM" aria-label="Tháng trước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+            <div class="title"><b id="mTitle"></b><span id="mLunar"></span></div>
+            <button class="pill" id="btnToday">Hôm nay</button>
+            <button class="navbtn" id="nextM" aria-label="Tháng sau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <div class="weekdays" id="weekdays"></div>
+          <div class="grid" id="grid"></div>
+          <div class="legend">
+            <span><i style="background:var(--red)"></i>Ngày lễ</span>
+            <span><i style="background:var(--gold)"></i>Ngày giỗ / sự kiện</span>
+            <span><i style="background:var(--blue)"></i>Google Calendar</span>
+            <span><i style="background:#3c9a5f"></i>Tiết khí</span>
+          </div>
+        </div>
+        <div class="card detail" id="detail"></div>
+      </div>
+    </section>
+
+    <!-- ĐỔI NGÀY -->
+    <section class="view" id="view-conv">
+      <div class="two-col">
+        <div class="card panel">
+          <h3>Dương lịch → Âm lịch</h3>
+          <label class="f" for="cvSolar">Ngày dương lịch</label>
+          <input type="date" id="cvSolar">
+          <div class="result" id="cvSolarOut"></div>
+        </div>
+        <div class="card panel">
+          <h3>Âm lịch → Dương lịch</h3>
+          <div class="grid3">
+            <div><label class="f" for="cvLD">Ngày</label><select id="cvLD"></select></div>
+            <div><label class="f" for="cvLM">Tháng</label><select id="cvLM"></select></div>
+            <div><label class="f" for="cvLY">Năm</label><input type="number" id="cvLY" min="1800" max="2199"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="cvLeap"> Tháng nhuận</label>
+          <div class="result" id="cvLunarOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NGÀY GIỖ / SỰ KIỆN -->
+    <section class="view" id="view-events">
+      <div class="two-col">
+        <div class="card panel">
+          <h3>Thêm ngày giỗ / sự kiện hằng năm</h3>
+          <p>Lưu trên thiết bị này. Sự kiện âm lịch tự tính lại ngày dương mỗi năm.</p>
+          <form id="evForm">
+            <label class="f" for="evTitle">Tên sự kiện</label>
+            <input type="text" id="evTitle" required maxlength="120" placeholder="VD: Giỗ ông nội">
+            <div class="grid3">
+              <div><label class="f" for="evType">Theo lịch</label><select id="evType"><option value="lunar">Âm lịch</option><option value="solar">Dương lịch</option></select></div>
+              <div><label class="f" for="evD">Ngày</label><select id="evD"></select></div>
+              <div><label class="f" for="evM">Tháng</label><select id="evM"></select></div>
+            </div>
+            <label class="f" for="evNote">Ghi chú</label>
+            <input type="text" id="evNote" maxlength="200" placeholder="Không bắt buộc">
+            <div class="btnrow"><button class="pill primary" type="submit">Thêm</button></div>
+          </form>
+        </div>
+        <div class="card panel">
+          <h3>Sắp tới</h3>
+          <div id="evList"></div>
+          <div class="btnrow">
+            <button class="pill" id="evExport">Sao lưu (tải tệp)</button>
+            <button class="pill" id="evImportBtn">Khôi phục</button>
+            <input type="file" id="evImport" accept="application/json,.json" class="hidden">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CÔNG VIỆC (Google Tasks) -->
+    <section class="view" id="view-tasks">
+      <div id="tasksBox"></div>
+    </section>
+
+    <!-- CÀI ĐẶT -->
+    <section class="view" id="view-settings">
+      <div class="two-col">
+        <div>
+          <div class="card panel">
+            <h3>Tài khoản Google</h3>
+            <div id="gStatus"></div>
+          </div>
+          <div class="card panel">
+            <h3>Hiển thị</h3>
+            <label class="f" for="setWeek">Tuần bắt đầu từ</label>
+            <select id="setWeek"><option value="1">Thứ Hai</option><option value="0">Chủ Nhật</option></select>
+            <label class="f" for="setTheme">Giao diện</label>
+            <select id="setTheme"><option value="auto">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select>
+          </div>
+        </div>
+        <div>
+          <div class="card panel">
+            <h3>Cài app lên thiết bị</h3>
+            <div id="installBox"></div>
+          </div>
+          <div class="card panel">
+            <h3>Kết nối Google (dành cho người cài đặt)</h3>
+            <p>Dán <b>OAuth Client ID</b> (loại Web application) tạo trong Google Cloud Console. Xem tệp HUONG-DAN.md.</p>
+            <label class="f" for="setClient">Google OAuth Client ID</label>
+            <input type="text" id="setClient" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+            <p>Địa chỉ chuyển hướng cần khai báo (Authorized redirect URI):<br><code id="redirUri"></code></p>
+            <div class="btnrow"><button class="pill primary" id="saveClient">Lưu Client ID</button></div>
+          </div>
+          <p class="muted" style="font-size:12px;padding:0 4px">Lịch Âm Dương v1.0 · Âm lịch tính theo múi giờ Việt Nam (GMT+7), dùng được từ năm 1800 đến 2199. Dữ liệu Google đi thẳng từ thiết bị đến Google, không qua máy chủ nào khác.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Hộp thoại thêm lịch Google -->
+<dialog id="dlgEvent">
+  <form method="dialog" id="geForm">
+    <h3>Thêm lịch làm việc</h3>
+    <p class="muted" style="margin:0 0 6px;font-size:13px">Lưu vào Google Calendar (lịch chính).</p>
+    <label class="f" for="geTitle">Tiêu đề</label>
+    <input type="text" id="geTitle" required maxlength="200">
+    <label class="f" for="geDate">Ngày</label>
+    <input type="date" id="geDate" required>
+    <label class="check"><input type="checkbox" id="geAllDay"> Cả ngày</label>
+    <div class="grid2" id="geTimes">
+      <div><label class="f" for="geStart">Bắt đầu</label><input type="time" id="geStart" value="08:00"></div>
+      <div><label class="f" for="geEnd">Kết thúc</label><input type="time" id="geEnd" value="09:00"></div>
+    </div>
+    <label class="f" for="geNote">Ghi chú</label>
+    <textarea id="geNote" maxlength="2000"></textarea>
+    <div class="actions">
+      <button class="pill" value="cancel" formnovalidate>Huỷ</button>
+      <button class="pill primary" value="ok" id="geSave">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="lunar.js"></script>
+<script src="holidays.js"></script>
+<script src="google.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
